@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Naked Nuts — Admin Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#2E7D32;--gd:#1B5E20;--gl:#A5D6A7;--gp:#E8F5E9;
+  --bg:#F0F2F5;--card:#fff;--t:#111827;--tm:#6B7280;--tl:#9CA3AF;
+  --b:#E5E7EB;--b2:#D1D5DB;--hov:#F9FAFB;
+  --r6:6px;--r10:10px;--r14:14px;--r20:20px;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --shm:0 4px 16px rgba(0,0,0,.1);
+  --red:#EF4444;--org:#F59E0B;--blue:#3B82F6;--purp:#8B5CF6;
+}
+.dark{
+  --bg:#0F172A;--card:#1E293B;--t:#F1F5F9;--tm:#94A3B8;--tl:#64748B;
+  --b:#334155;--b2:#475569;--hov:#2D3748;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--t);min-height:100vh;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+a{text-decoration:none;color:inherit}button{cursor:pointer;font-family:'Inter',sans-serif;border:none;outline:none}
+input,textarea,select{font-family:'Inter',sans-serif;outline:none}
+
+/* ===== LAYOUT ===== */
+.shell{display:flex;min-height:100vh}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+  width:240px;background:var(--card);border-right:1px solid var(--b);
+  display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;
+  transition:width .3s,transform .3s;z-index:200;overflow:hidden;
+}
+.sidebar.collapsed{width:64px}
+.sidebar.collapsed .sl-txt,.sidebar.collapsed .sl-group-title,.sidebar.collapsed .sl-badge,.sidebar.collapsed .sl-arrow{display:none}
+.sidebar.collapsed .sl-item{justify-content:center;padding:10px}
+.sidebar.collapsed .sl-ico{margin:0}
+.sb-header{display:flex;align-items:center;justify-content:space-between;padding:18px 16px;border-bottom:1px solid var(--b);min-height:60px}
+.sb-logo{display:flex;align-items:center;gap:9px}
+.sb-logo-box{width:32px;height:32px;min-width:32px;background:var(--g);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.sb-logo-txt{font-size:15px;font-weight:800;color:var(--t);white-space:nowrap;letter-spacing:-.3px}
+.sb-logo-txt span{color:var(--g)}
+.sb-toggle{width:28px;height:28px;border-radius:6px;background:transparent;border:1px solid var(--b);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;flex-shrink:0;transition:all .2s;color:var(--tm)}
+.sb-toggle:hover{background:var(--hov)}
+.sb-nav{flex:1;overflow-y:auto;padding:10px 0}
+.sl-group-title{font-size:10px;font-weight:700;color:var(--tl);letter-spacing:1.2px;text-transform:uppercase;padding:12px 16px 5px}
+.sl-item{display:flex;align-items:center;gap:11px;padding:9px 14px;border-radius:var(--r10);margin:1px 8px;cursor:pointer;transition:all .2s;position:relative;color:var(--tm);font-size:13px;font-weight:500}
+.sl-item:hover{background:var(--hov);color:var(--t)}
+.sl-item.active{background:var(--gp);color:var(--g);font-weight:700}
+.sl-item.active .sl-ico svg{stroke:var(--g)}
+.sl-ico{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;flex-shrink:0}
+.sl-ico svg{width:17px;height:17px;stroke:currentColor;stroke-width:2;fill:none}
+.sl-item.active .sl-ico{background:rgba(46,125,50,.12)}
+.sl-txt{white-space:nowrap;flex:1}
+.sl-badge{font-size:10px;font-weight:700;background:var(--red);color:#fff;padding:2px 7px;border-radius:20px;margin-left:auto}
+.sl-badge.g{background:var(--g)}.sl-badge.o{background:var(--org)}
+.sl-arrow{font-size:10px;color:var(--tl)}
+.sl-divider{height:1px;background:var(--b);margin:8px 12px}
+.sb-footer{border-top:1px solid var(--b);padding:12px 8px}
+.sb-user{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r10);cursor:pointer;transition:background .2s}
+.sb-user:hover{background:var(--hov)}
+.sb-avatar{width:32px;height:32px;border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0}
+.sb-uname{font-size:13px;font-weight:600;color:var(--t)}.sb-urole{font-size:11px;color:var(--tl)}
+
+/* ===== MAIN ===== */
+.main{margin-left:240px;flex:1;display:flex;flex-direction:column;min-height:100vh;transition:margin-left .3s}
+.main.expanded{margin-left:64px}
+
+/* ===== TOPBAR ===== */
+.topbar{background:var(--card);border-bottom:1px solid var(--b);height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:100}
+.tb-left{display:flex;align-items:center;gap:14px}
+.tb-path{font-size:13px;color:var(--tl)}
+.tb-path strong{color:var(--t);font-weight:600}
+.tb-search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--b);border-radius:var(--r10);padding:7px 14px;width:260px;transition:all .2s}
+.tb-search:focus-within{border-color:var(--g)}
+.tb-search svg{width:15px;height:15px;stroke:var(--tl);stroke-width:2;fill:none;flex-shrink:0}
+.tb-search input{background:transparent;border:none;font-size:13px;color:var(--t);flex:1}
+.tb-search input::placeholder{color:var(--tl)}
+.tb-right{display:flex;align-items:center;gap:10px}
+.tb-ico{width:36px;height:36px;border-radius:var(--r10);background:var(--bg);border:1px solid var(--b);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;position:relative;color:var(--tm)}
+.tb-ico:hover{border-color:var(--g);background:var(--gp)}
+.tb-ico svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--red);border-radius:50%;border:1.5px solid var(--card)}
+.tb-btn{background:var(--g);color:#fff;padding:8px 16px;border-radius:var(--r10);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s;border:none}
+.tb-btn:hover{background:var(--gd)}
+.tb-btn svg{width:14px;height:14px;stroke:#fff;stroke-width:2.5;fill:none}
+.live-badge{background:#E8F5E9;color:var(--g);border:1px solid var(--gl);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;display:flex;align-items:center;gap:5px}
+.live-dot{width:6px;height:6px;background:var(--g);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ===== CONTENT AREA ===== */
+.content{padding:28px;flex:1}
+.apg{display:none}.apg.act{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== PAGE HEADER ===== */
+.pg-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;gap:16px;flex-wrap:wrap}
+.pg-tit{font-size:22px;font-weight:800;letter-spacing:-.5px;color:var(--t)}
+.pg-sub{font-size:13px;color:var(--tl);margin-top:3px}
+.pg-actions{display:flex;gap:10px;align-items:center}
+
+/* ===== BUTTONS ===== */
+.btn{padding:8px 16px;border-radius:var(--r10);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .2s;border:none}
+.btn svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.5;fill:none}
+.btn-primary{background:var(--g);color:#fff}.btn-primary:hover{background:var(--gd)}
+.btn-secondary{background:var(--card);color:var(--t);border:1px solid var(--b)}.btn-secondary:hover{border-color:var(--g);color:var(--g)}
+.btn-danger{background:#FEF2F2;color:var(--red);border:1px solid #FCA5A5}.btn-danger:hover{background:#FEE2E2}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-icon{width:34px;height:34px;padding:0;justify-content:center;border-radius:8px}
+
+/* ===== CARDS ===== */
+.card{background:var(--card);border-radius:var(--r14);border:1px solid var(--b);padding:22px}
+.card-sm{border-radius:var(--r10);padding:16px}
+
+/* ===== KPI CARDS ===== */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px}
+.kpi{background:var(--card);border-radius:var(--r14);border:1px solid var(--b);padding:22px;display:flex;align-items:flex-start;justify-content:space-between}
+.kpi-label{font-size:12px;font-weight:600;color:var(--tl);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-val{font-size:28px;font-weight:900;color:var(--t);letter-spacing:-1px;line-height:1}
+.kpi-change{font-size:12px;font-weight:600;margin-top:6px;display:flex;align-items:center;gap:4px}
+.change-up{color:#10B981}.change-dn{color:var(--red)}
+.kpi-ico{width:44px;height:44px;border-radius:var(--r10);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.kpi-ico svg{width:20px;height:20px;stroke:#fff;stroke-width:2;fill:none}
+
+/* ===== CHART PLACEHOLDER ===== */
+.chart-grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:24px}
+.chart-card{background:var(--card);border-radius:var(--r14);border:1px solid var(--b);padding:22px}
+.chart-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.chart-tit{font-size:15px;font-weight:700}
+.chart-sub{font-size:12px;color:var(--tl)}
+.chart-legend{display:flex;gap:16px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tm)}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+/* Simple CSS bar chart */
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:160px;padding-bottom:4px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar-val{font-size:8px;color:var(--tl)}
+.bar{width:100%;border-radius:4px 4px 0 0;background:var(--g);opacity:.85;transition:opacity .2s;cursor:pointer;min-height:4px}
+.bar:hover{opacity:1}
+.bar-lbl{font-size:10px;color:var(--tl);white-space:nowrap}
+/* Donut chart */
+.donut-wrap{display:flex;align-items:center;gap:22px}
+.donut-svg{flex-shrink:0}
+.donut-legend{display:flex;flex-direction:column;gap:10px}
+.dl-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.dl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dl-label{color:var(--tm)}.dl-val{font-weight:700;margin-left:auto}
+
+/* ===== TABLES ===== */
+.tbl-wrap{background:var(--card);border-radius:var(--r14);border:1px solid var(--b);overflow:hidden}
+.tbl-head{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--b)}
+.tbl-title{font-size:15px;font-weight:700}
+.tbl-tools{display:flex;gap:8px;align-items:center}
+.tbl-search{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--b);border-radius:8px;padding:6px 12px}
+.tbl-search svg{width:13px;height:13px;stroke:var(--tl);stroke-width:2;fill:none}
+.tbl-search input{background:transparent;border:none;font-size:12px;color:var(--t);width:160px}
+.tbl-search input::placeholder{color:var(--tl)}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--bg)}
+th{padding:11px 22px;font-size:11px;font-weight:700;color:var(--tl);text-transform:uppercase;letter-spacing:.5px;text-align:left;white-space:nowrap}
+td{padding:14px 22px;font-size:13px;color:var(--t);border-bottom:1px solid var(--b)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--hov)}
+.td-title{font-weight:600}
+.td-sub{font-size:11px;color:var(--tl);margin-top:2px}
+.td-img{width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.status{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.s-paid,.s-active,.s-delivered{background:#D1FAE5;color:#065F46}
+.s-pending,.s-low{background:#FEF3C7;color:#92400E}
+.s-cancelled,.s-inactive,.s-out{background:#FEE2E2;color:#991B1B}
+.s-shipped,.s-processing{background:#DBEAFE;color:#1E40AF}
+.tbl-page{display:flex;align-items:center;justify-content:space-between;padding:12px 22px;border-top:1px solid var(--b)}
+.tbl-page-info{font-size:12px;color:var(--tl)}
+.tbl-page-btns{display:flex;gap:4px}
+.pgbtn{width:30px;height:30px;border-radius:6px;border:1px solid var(--b);background:var(--card);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.pgbtn:hover,.pgbtn.active{background:var(--g);color:#fff;border-color:var(--g)}
+
+/* ===== GRID LAYOUTS ===== */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.side-layout{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start}
+
+/* ===== PRODUCT GRID ===== */
+.prod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.prod-admin-card{background:var(--card);border-radius:var(--r14);border:1px solid var(--b);overflow:hidden;transition:all .2s;cursor:pointer}
+.prod-admin-card:hover{box-shadow:var(--shm);border-color:var(--g)}
+.pac-img{height:160px;display:flex;align-items:center;justify-content:center;font-size:60px;position:relative}
+.pac-stock{position:absolute;top:10px;right:10px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px}
+.pac-body{padding:14px}
+.pac-name{font-size:13px;font-weight:700;margin-bottom:3px}
+.pac-price{font-size:16px;font-weight:900;color:var(--g)}
+.pac-sale{font-size:11px;color:var(--tl);text-decoration:line-through;margin-left:5px}
+.pac-stats{display:flex;gap:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--b)}
+.pac-stat{font-size:11px;color:var(--tl)}.pac-stat strong{display:block;font-size:12px;font-weight:700;color:var(--t)}
+.pac-actions{display:flex;gap:6px;margin-top:12px}
+
+/* ===== FORM STYLES ===== */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fg{display:flex;flex-direction:column;gap:5px}.fg.full{grid-column:1/-1}
+.fg label{font-size:12px;font-weight:600;color:var(--t)}
+.fi{padding:10px 13px;border-radius:var(--r10);border:1.5px solid var(--b);font-size:13px;background:var(--card);color:var(--t);width:100%;transition:border-color .2s}
+.fi:focus{border-color:var(--g)}
+.fi-select{appearance:none;cursor:pointer}
+textarea.fi{resize:vertical;min-height:100px}
+.fi-hint{font-size:11px;color:var(--tl);margin-top:3px}
+.form-section-tit{font-size:14px;font-weight:700;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--b)}
+.toggle-wrap{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1.5px solid var(--b);border-radius:var(--r10)}
+.toggle-label{font-size:13px;font-weight:500}
+.toggle-sub{font-size:11px;color:var(--tl)}
+.toggle{width:40px;height:22px;border-radius:11px;background:var(--b2);cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--g)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on::after{transform:translateX(18px)}
+.img-upload{border:2px dashed var(--b2);border-radius:var(--r14);padding:32px;text-align:center;cursor:pointer;transition:all .2s}
+.img-upload:hover{border-color:var(--g);background:var(--gp)}
+.img-upload-ico{font-size:36px;margin-bottom:10px}
+.img-upload-txt{font-size:13px;color:var(--tm)}.img-upload-hint{font-size:11px;color:var(--tl);margin-top:4px}
+.color-row{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.color-swatch{width:36px;height:36px;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:all .2s;position:relative}
+.color-swatch.active,.color-swatch:hover{border-color:var(--t);transform:scale(1.1)}
+.color-swatch input[type=color]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.tag-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.atag{background:var(--bg);border:1px solid var(--b);border-radius:20px;padding:4px 12px;font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer}
+.atag:hover{border-color:var(--red)}.atag-rm{font-size:14px;color:var(--tl)}
+
+/* ===== MODAL ===== */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border-radius:var(--r20);padding:28px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:modalIn .25s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.modal-tit{font-size:18px;font-weight:800}
+.modal-close{width:32px;height:32px;border-radius:8px;background:var(--bg);border:1px solid var(--b);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--tm)}
+.modal-close:hover{background:var(--b)}
+
+/* ===== NOTIFICATION PANEL ===== */
+.notif-panel{position:fixed;top:60px;right:0;width:340px;background:var(--card);border-left:1px solid var(--b);border-bottom:1px solid var(--b);height:100vh;z-index:300;overflow-y:auto;transform:translateX(100%);transition:transform .3s;padding:20px}
+.notif-panel.open{transform:translateX(0)}
+.notif-item{padding:12px;border-radius:var(--r10);border:1px solid var(--b);margin-bottom:8px;cursor:pointer;transition:background .2s}
+.notif-item:hover{background:var(--hov)}
+.notif-item.unread{border-left:3px solid var(--g)}
+.notif-title{font-size:13px;font-weight:600;margin-bottom:3px}
+.notif-desc{font-size:12px;color:var(--tl)}
+.notif-time{font-size:10px;color:var(--tl);margin-top:5px}
+
+/* ===== ANALYTICS CHARTS (PURE CSS) ===== */
+.area-chart-wrap{height:180px;position:relative;overflow:hidden}
+.area-chart-wrap::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to top,var(--b) 0px,var(--b) 1px,transparent 1px,transparent 20%)}
+.line-path{position:absolute;inset:0;overflow:visible}
+.metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.metric-card{background:var(--card);border-radius:var(--r14);border:1px solid var(--b);padding:18px}
+.metric-label{font-size:11px;font-weight:700;color:var(--tl);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.metric-val{font-size:24px;font-weight:900;letter-spacing:-1px;margin-bottom:4px}
+.metric-change{font-size:12px;font-weight:600}
+
+/* ===== CUSTOMIZER ===== */
+.custom-preview{border-radius:var(--r14);border:2px solid var(--b);overflow:hidden;background:#fff}
+.preview-nav{height:44px;background:#2E7D32;display:flex;align-items:center;padding:0 16px;gap:12px}
+.prev-logo{color:#fff;font-size:14px;font-weight:800}
+.preview-hero{height:120px;background:linear-gradient(135deg,#E8F5E9,#C8E6C9);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px}
+.prv-h{font-size:16px;font-weight:900;color:#111}
+.prv-btn{background:#2E7D32;color:#fff;padding:7px 16px;border-radius:20px;font-size:12px;font-weight:700}
+.font-option{border:2px solid var(--b);border-radius:var(--r10);padding:12px 16px;cursor:pointer;transition:all .2s;text-align:center}
+.font-option:hover,.font-option.active{border-color:var(--g);background:var(--gp)}
+.font-option .fo-name{font-size:16px;margin-bottom:4px}.font-option .fo-meta{font-size:11px;color:var(--tl)}
+
+/* ===== PROGRESS ===== */
+.progress-bar{height:6px;border-radius:3px;background:var(--b);overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:3px;background:var(--g);transition:width .3s}
+
+/* ===== TIMELINE ===== */
+.timeline{position:relative;padding-left:28px}
+.timeline::before{content:'';position:absolute;left:10px;top:0;bottom:0;width:2px;background:var(--b)}
+.tl-item{position:relative;margin-bottom:18px}
+.tl-dot{position:absolute;left:-22px;top:3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--g);background:var(--card)}
+.tl-dot.filled{background:var(--g)}
+.tl-content{padding:10px 14px;background:var(--bg);border-radius:var(--r10);border:1px solid var(--b)}
+.tl-txt{font-size:12px;font-weight:600}.tl-time{font-size:11px;color:var(--tl);margin-top:2px}
+
+/* ===== AVATAR STACK ===== */
+.av-stack{display:flex}.av-stack .av{width:30px;height:30px;border-radius:50%;border:2px solid var(--card);margin-left:-8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.av-stack .av:first-child{margin-left:0}
+
+/* ===== QUICK STATS MINI ===== */
+.mini-stats{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.mstat{background:var(--card);border:1px solid var(--b);border-radius:var(--r10);padding:12px 16px;font-size:13px;flex:1;min-width:120px}
+.mstat strong{display:block;font-size:20px;font-weight:800;color:var(--t);line-height:1.1}
+
+/* ===== SEO / SLUG ===== */
+.seo-preview{background:var(--bg);border-radius:var(--r10);padding:14px;border:1px solid var(--b);font-family:Arial,sans-serif}
+.seo-url{font-size:13px;color:#1A0DAB;margin-bottom:3px}
+.seo-title{font-size:18px;color:#1A0DAB;font-weight:400}
+.seo-desc{font-size:13px;color:#4D5156}
+
+/* ===== TAGS INPUT ===== */
+.tags-container{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1.5px solid var(--b);border-radius:var(--r10);cursor:text;min-height:44px;align-items:center}
+.tag-item{background:var(--gp);color:var(--g);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px}
+.tag-rm{cursor:pointer;font-size:14px;color:var(--g)}
+.tags-in{border:none;background:transparent;font-size:13px;color:var(--t);min-width:80px;flex:1}
+.tags-in:focus{outline:none}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.prod-grid{grid-template-columns:repeat(3,1fr)}.chart-grid{grid-template-columns:1fr}.side-layout{grid-template-columns:1fr}}
+@media(max-width:900px){.sidebar{transform:translateX(-100%)}.sidebar.mobile-open{transform:translateX(0)}.main{margin-left:0}.main.expanded{margin-left:0}.kpi-grid{grid-template-columns:repeat(2,1fr)}.prod-grid{grid-template-columns:repeat(2,1fr)}.two-col,.three-col,.form-grid{grid-template-columns:1fr}.topbar{padding:0 16px}.content{padding:16px}}
+@media(max-width:560px){.kpi-grid{grid-template-columns:1fr}.prod-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo">
+      <div class="sb-logo-box">🌿</div>
+      <div class="sb-logo-txt">Naked <span>Nuts</span></div>
+    </div>
+    <button class="sb-toggle" onclick="toggleSidebar()">☰</button>
+  </div>
+  <nav class="sb-nav">
+    <div class="sl-group-title">Main</div>
+    <div class="sl-item active" onclick="apg('dashboard')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+      <span class="sl-txt">Dashboard</span>
+    </div>
+    <div class="sl-item" onclick="apg('orders')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+      <span class="sl-txt">Orders</span>
+      <span class="sl-badge">12</span>
+    </div>
+    <div class="sl-item" onclick="apg('products')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+      <span class="sl-txt">Products</span>
+    </div>
+    <div class="sl-item" onclick="apg('customers')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <span class="sl-txt">Customers</span>
+    </div>
+    <div class="sl-divider"></div>
+    <div class="sl-group-title">Growth</div>
+    <div class="sl-item" onclick="apg('marketing')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+      <span class="sl-txt">Marketing</span>
+    </div>
+    <div class="sl-item" onclick="apg('discounts')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+      <span class="sl-txt">Discounts</span>
+      <span class="sl-badge o">3</span>
+    </div>
+    <div class="sl-item" onclick="apg('analytics')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+      <span class="sl-txt">Analytics</span>
+    </div>
+    <div class="sl-divider"></div>
+    <div class="sl-group-title">Manage</div>
+    <div class="sl-item" onclick="apg('content')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+      <span class="sl-txt">Content</span>
+    </div>
+    <div class="sl-item" onclick="apg('customize')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 1 0 4.93 19.07 10 10 0 0 0 19.07 4.93z"/></svg></div>
+      <span class="sl-txt">Customize</span>
+    </div>
+    <div class="sl-item" onclick="apg('seo')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div>
+      <span class="sl-txt">SEO & URLs</span>
+    </div>
+    <div class="sl-item" onclick="apg('settings')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+      <span class="sl-txt">Settings</span>
+    </div>
+    <div class="sl-divider"></div>
+    <div class="sl-group-title">Sales Channels</div>
+    <div class="sl-item" onclick="apg('dashboard')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+      <span class="sl-txt">Online Store</span>
+      <span class="sl-badge g">Live</span>
+    </div>
+    <div class="sl-item" onclick="apg('marketing')">
+      <div class="sl-ico"><svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></div>
+      <span class="sl-txt">Facebook & Instagram</span>
+    </div>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-user">
+      <div class="sb-avatar">A</div>
+      <div><div class="sb-uname">Admin User</div><div class="sb-urole">Super Admin</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== MAIN AREA ===== -->
+<div class="main" id="main">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="live-badge"><div class="live-dot"></div>Live Store</div>
+      <div class="tb-search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input placeholder="Search orders, products, customers...">
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="tb-ico" onclick="window.open('naked_nuts_store.html','_blank')" title="View Store">
+        <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </div>
+      <div class="tb-ico" id="notif-btn" onclick="toggleNotif()" title="Notifications">
+        <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-dot"></div>
+      </div>
+      <div class="tb-ico" onclick="toggleDark()" title="Toggle Dark Mode">
+        <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </div>
+      <button class="tb-btn" onclick="openModal('add-product')">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Product
+      </button>
+    </div>
+  </header>
+
+  <!-- NOTIFICATION PANEL -->
+  <div class="notif-panel" id="notif-panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:15px;font-weight:700">Notifications</div>
+      <button class="btn btn-sm btn-secondary" onclick="toggleNotif()">✕</button>
+    </div>
+    <div class="notif-item unread"><div class="notif-title">🛒 New order received</div><div class="notif-desc">Order #NN2025-0491 from Aditya Sharma — ₹598</div><div class="notif-time">2 minutes ago</div></div>
+    <div class="notif-item unread"><div class="notif-title">📦 Low stock alert</div><div class="notif-desc">Truffle & Herbs has only 8 units left</div><div class="notif-time">15 minutes ago</div></div>
+    <div class="notif-item unread"><div class="notif-title">⭐ New review</div><div class="notif-desc">5-star review on Peri Peri Makhana from Priya M.</div><div class="notif-time">1 hour ago</div></div>
+    <div class="notif-item"><div class="notif-title">🎉 Milestone reached</div><div class="notif-desc">You've hit 10,000 total orders!</div><div class="notif-time">Yesterday</div></div>
+    <div class="notif-item"><div class="notif-title">📊 Weekly report ready</div><div class="notif-desc">Sales report for Apr 7–13 is available</div><div class="notif-time">2 days ago</div></div>
+  </div>
+
+  <!-- ===== CONTENT ===== -->
+  <div class="content">
+
+    <!-- ====== DASHBOARD ====== -->
+    <div class="apg act" id="apg-dashboard">
+      <div class="pg-hdr">
+        <div><div class="pg-tit">Dashboard</div><div class="pg-sub">Welcome back! Here's what's happening today.</div></div>
+        <div class="pg-actions">
+          <select class="btn btn-secondary fi" style="border-radius:var(--r10);width:auto">
+            <option>Last 7 Days</option><option>Last 30 Days</option><option>Last 90 Days</option><option>This Year</option>
+          </select>
+          <button class="btn btn-primary"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>Export Report</button>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div><div class="kpi-label">Total Revenue</div><div class="kpi-val">₹3,48,290</div><div class="kpi-change change-up">↑ 23.5% vs last period</div></div>
+          <div class="kpi-ico" style="background:linear-gradient(135deg,var(--g),var(--gd))"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        </div>
+        <div class="kpi">
+          <div><div class="kpi-label">Total Orders</div><div class="kpi-val">1,842</div><div class="kpi-change change-up">↑ 18.2% vs last period</div></div>
+          <div class="kpi-ico" style="background:linear-gradient(135deg,#3B82F6,#1D4ED8)"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+        </div>
+        <div class="kpi">
+          <div><div class="kpi-label">New Customers</div><div class="kpi-val">348</div><div class="kpi-change change-up">↑ 12.1% vs last period</div></div>
+          <div class="kpi-ico" style="background:linear-gradient(135deg,#F59E0B,#D97706)"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        </div>
+        <div class="kpi">
+          <div><div class="kpi-label">Avg. Order Value</div><div class="kpi-val">₹189</div><div class="kpi-change change-dn">↓ 3.2% vs last period</div></div>
+          <div class="kpi-ico" style="background:linear-gradient(135deg,#8B5CF6,#7C3AED)"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <div><div class="chart-tit">Revenue Over Time</div><div class="chart-sub">Daily revenue for the selected period</div></div>
+            <div class="chart-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--g)"></div>Revenue</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--gl)"></div>Orders</div>
+            </div>
+          </div>
+          <div class="bar-chart">
+            <div class="bar-col"><div class="bar-val">₹28k</div><div class="bar" style="height:55%"></div><div class="bar-lbl">Mon</div></div>
+            <div class="bar-col"><div class="bar-val">₹42k</div><div class="bar" style="height:80%"></div><div class="bar-lbl">Tue</div></div>
+            <div class="bar-col"><div class="bar-val">₹35k</div><div class="bar" style="height:66%"></div><div class="bar-lbl">Wed</div></div>
+            <div class="bar-col"><div class="bar-val">₹52k</div><div class="bar" style="height:100%"></div><div class="bar-lbl">Thu</div></div>
+            <div class="bar-col"><div class="bar-val">₹48k</div><div class="bar" style="height:92%"></div><div class="bar-lbl">Fri</div></div>
+            <div class="bar-col"><div class="bar-val">₹61k</div><div class="bar" style="height:115%;opacity:1"></div><div class="bar-lbl">Sat</div></div>
+            <div class="bar-col"><div class="bar-val">₹38k</div><div class="bar" style="height:73%"></div><div class="bar-lbl">Sun</div></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr"><div><div class="chart-tit">Sales by Category</div><div class="chart-sub">Revenue breakdown by product type</div></div></div>
+          <div class="donut-wrap">
+            <svg class="donut-svg" width="110" height="110" viewBox="0 0 110 110">
+              <circle cx="55" cy="55" r="40" fill="none" stroke="#E5E7EB" stroke-width="18"/>
+              <circle cx="55" cy="55" r="40" fill="none" stroke="#2E7D32" stroke-width="18" stroke-dasharray="105 146" stroke-dashoffset="25" stroke-linecap="round"/>
+              <circle cx="55" cy="55" r="40" fill="none" stroke="#A5D6A7" stroke-width="18" stroke-dasharray="62 189" stroke-dashoffset="-80" stroke-linecap="round"/>
+              <circle cx="55" cy="55" r="40" fill="none" stroke="#66BB6A" stroke-width="18" stroke-dasharray="42 209" stroke-dashoffset="-142" stroke-linecap="round"/>
+              <circle cx="55" cy="55" r="40" fill="none" stroke="#E5E7EB" stroke-width="18" stroke-dasharray="42 209" stroke-dashoffset="-184" stroke-linecap="round"/>
+              <text x="55" y="52" text-anchor="middle" font-size="14" font-weight="800" fill="var(--t)">1,842</text>
+              <text x="55" y="63" text-anchor="middle" font-size="8" fill="var(--tl)">orders</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="dl-item"><div class="dl-dot" style="background:#2E7D32"></div><div class="dl-label">Spicy</div><div class="dl-val">42%</div></div>
+              <div class="dl-item"><div class="dl-dot" style="background:#A5D6A7"></div><div class="dl-label">Classic</div><div class="dl-val">30%</div></div>
+              <div class="dl-item"><div class="dl-dot" style="background:#66BB6A"></div><div class="dl-label">Premium</div><div class="dl-val">20%</div></div>
+              <div class="dl-item"><div class="dl-dot" style="background:#E5E7EB"></div><div class="dl-label">Others</div><div class="dl-val">8%</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Orders + Top Products -->
+      <div class="two-col">
+        <div class="tbl-wrap">
+          <div class="tbl-head"><div class="tbl-title">Recent Orders</div><button class="btn btn-sm btn-secondary" onclick="apg('orders')">View All</button></div>
+          <table>
+            <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><div class="td-title">#NN-0491</div><div class="td-sub">2 min ago</div></td><td>Aditya Sharma</td><td>2 items</td><td style="font-weight:700">₹598</td><td><span class="status s-pending">Pending</span></td></tr>
+              <tr><td><div class="td-title">#NN-0490</div><div class="td-sub">18 min ago</div></td><td>Kavya R.</td><td>1 item</td><td style="font-weight:700">₹249</td><td><span class="status s-paid">Paid</span></td></tr>
+              <tr><td><div class="td-title">#NN-0489</div><div class="td-sub">1 hr ago</div></td><td>Rahul M.</td><td>4 items</td><td style="font-weight:700">₹986</td><td><span class="status s-shipped">Shipped</span></td></tr>
+              <tr><td><div class="td-title">#NN-0488</div><div class="td-sub">2 hr ago</div></td><td>Priya S.</td><td>2 items</td><td style="font-weight:700">₹468</td><td><span class="status s-delivered">Delivered</span></td></tr>
+              <tr><td><div class="td-title">#NN-0487</div><div class="td-sub">3 hr ago</div></td><td>Sanjay T.</td><td>1 item</td><td style="font-weight:700">₹299</td><td><span class="status s-cancelled">Cancelled</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr"><div class="chart-tit">Top Products</div></div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:600">🌶️ Peri Peri</span><span style="color:var(--tl)">₹84,210</span></div><div class="progress-bar"><div class="progress-fill" style="width:92%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:600">🧀 Cheese & Herbs</span><span style="color:var(--tl)">₹61,490</span></div><div class="progress-bar"><div class="progress-fill" style="width:72%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:600">🌿 Mint Masala</span><span style="color:var(--tl)">₹52,840</span></div><div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:600">🌰 Classic Salted</span><span style="color:var(--tl)">₹44,210</span></div><div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:600">✨ Truffle & Herbs</span><span style="color:var(--tl)">₹38,920</span></div><div class="progress-bar"><div class="progress-fill" style="width:43%"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== ORDERS ====== -->
+    <div class="apg" id="apg-orders">
+      <div class="pg-hdr">
+        <div><div class="pg-tit">Orders</div><div class="pg-sub">Manage and track all customer orders</div></div>
+        <div class="pg-actions">
+          <button class="btn btn-secondary"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.96"/></svg>Sync</button>
+          <button class="btn btn-primary">Export</button>
+        </div>
+      </div>
+      <div class="mini-stats">
+        <div class="mstat"><strong>1,842</strong>Total Orders</div>
+        <div class="mstat"><strong style="color:#10B981">1,654</strong>Fulfilled</div>
+        <div class="mstat"><strong style="color:var(--org)">128</strong>Pending</div>
+        <div class="mstat"><strong style="color:var(--red)">60</strong>Cancelled</div>
+        <div class="mstat"><strong>₹3,48,290</strong>Total Revenue</div>
+      </div>
+      <div class="tbl-wrap">
+        <div class="tbl-head">
+          <div class="tbl-title">All Orders</div>
+          <div class="tbl-tools">
+            <div class="tbl-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input placeholder="Search orders..."></div>
+            <select id="order-status-filter" class="fi fi-select" style="width:auto;padding:6px 12px;font-size:12px;border-radius:8px" onchange="renderOrders()">
+              <option value="All Status">All Status</option><option value="Paid">Paid</option><option value="Pending">Pending</option><option value="Shipped">Shipped</option><option value="Delivered">Delivered</option><option value="Failed">Failed</option><option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Order ID</th><th>Customer</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="dynamic-orders-tbody">
+            <!-- Dynamic Data Rendered via JS -->
+            <tr><td colspan="8" style="text-align:center;padding:20px;color:var(--tl)">Loading orders...</td></tr>
+          </tbody>
+        </table>
+        <div class="tbl-page">
+          <div class="tbl-page-info">Showing 1–6 of 1,842 orders</div>
+          <div class="tbl-page-btns">
+            <button class="pgbtn">‹</button><button class="pgbtn active">1</button><button class="pgbtn">2</button><button class="pgbtn">3</button><span style="font-size:12px;padding:0 4px;color:var(--tl)">...</span><button class="pgbtn">298</button><button class="pgbtn">›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== PRODUCTS ====== -->
+    <div class="apg" id="apg-products">
+      <div class="pg-hdr">
+        <div><div class="pg-tit">Products</div><div class="pg-sub">Manage your product catalogue — 8 products</div></div>
+        <div class="pg-actions">
+          <button class="btn btn-secondary">Import CSV</button>
+          <button class="btn btn-primary" onclick="openModal('add-product')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Product</button>
+        </div>
+      </div>
+      <div class="filter-bar-admin" style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+        <button class="btn btn-secondary btn-sm active-filter" style="border-color:var(--g);color:var(--g);background:var(--gp)">All (8)</button>
+        <button class="btn btn-secondary btn-sm">Active (8)</button>
+        <button class="btn btn-secondary btn-sm">Drafts (0)</button>
+        <button class="btn btn-secondary btn-sm">Low Stock (1)</button>
+        <button class="btn btn-secondary btn-sm">🌶 Spicy</button>
+        <button class="btn btn-secondary btn-sm">🌿 Classic</button>
+        <button class="btn btn-secondary btn-sm">✨ Premium</button>
+        <div style="margin-left:auto">
+          <div class="tbl-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input placeholder="Search products..."></div>
+        </div>
+      </div>
+      <div class="prod-grid">
+        <div class="prod-admin-card"><div class="pac-img" style="background:linear-gradient(135deg,#FFF3E0,#FFE0B2)"><div class="pac-stock s-active" style="font-size:10px;padding:3px 8px;border-radius:20px;background:#D1FAE5;color:#065F46">In Stock</div>🌶️</div><div class="pac-body"><div class="pac-name">Peri Peri Makhana</div><div style="display:flex;align-items:baseline;gap:5px"><div class="pac-price">₹249</div><div class="pac-sale">₹299</div></div><div class="pac-stats"><div class="pac-stat"><strong>142</strong>Stock</div><div class="pac-stat"><strong>384</strong>Sold</div><div class="pac-stat"><strong>4.8★</strong>Rating</div></div><div class="pac-actions"><button class="btn btn-primary btn-sm" onclick="openModal('edit-product')">Edit</button><button class="btn btn-secondary btn-sm">View</button><button class="btn btn-danger btn-sm btn-icon"><svg viewBox="0 0 24 24" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div></div>
+        <div class="prod-admin-card"><div class="pac-img" style="background:linear-gradient(135deg,#FFFDE7,#FFF9C4)"><div class="pac-stock s-active" style="font-size:10px;padding:3px 8px;border-radius:20px;background:#D1FAE5;color:#065F46">In Stock</div>🧀</div><div class="pac-body"><div class="pac-name">Cheese & Herbs Makhana</div><div style="display:flex;align-items:baseline;gap:5px"><div class="pac-price">₹249</div><div class="pac-sale">₹299</div></div><div class="pac-stats"><div class="pac-stat"><strong>98</strong>Stock</div><div class="pac-stat"><strong>261</strong>Sold</div><div class="pac-stat"><strong>4.7★</strong>Rating</div></div><div class="pac-actions"><button class="btn btn-primary btn-sm" onclick="openModal('edit-product')">Edit</button><button class="btn btn-secondary btn-sm">View</button><button class="btn btn-danger btn-sm btn-icon"><svg viewBox="0 0 24 24" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div></div>
+        <div class="prod-admin-card"><div class="pac-img" style="background:linear-gradient(135deg,#E8F5E9,#C8E6C9)"><div class="pac-stock s-active" style="font-size:10px;padding:3px 8px;border-radius:20px;background:#D1FAE5;color:#065F46">In Stock</div>🌿</div><div class="pac-body"><div class="pac-name">Mint Masala Makhana</div><div style="display:flex;align-items:baseline;gap:5px"><div class="pac-price">₹219</div><div class="pac-sale">₹269</div></div><div class="pac-stats"><div class="pac-stat"><strong>210</strong>Stock</div><div class="pac-stat"><strong>198</strong>Sold</div><div class="pac-stat"><strong>4.6★</strong>Rating</div></div><div class="pac-actions"><button class="btn btn-primary btn-sm" onclick="openModal('edit-product')">Edit</button><button class="btn btn-secondary btn-sm">View</button><button class="btn btn-danger btn-sm btn-icon"><svg viewBox="0 0 24 24" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div></div>
+        <div class="prod-admin-card"><div class="pac-img" style="background:linear-gradient(135deg,#F5F5F5,#ECEFF1)"><div class="pac-stock" style="font-size:10px;padding:3px 8px;border-radius:20px;background:#FEF3C7;color:#92400E;font-weight:700">Low Stock</div>🌰</div><div class="pac-body"><div class="pac-name">Classic Salted Makhana</div><div style="display:flex;align-items:baseline;gap:5px"><div class="pac-price">₹199</div><div class="pac-sale">₹249</div></div><div class="pac-stats"><div class="pac-stat"><strong style="color:var(--red)">12</strong>Stock</div><div class="pac-stat"><strong>342</strong>Sold</div><div class="pac-stat"><strong>4.9★</strong>Rating</div></div><div class="pac-actions"><button class="btn btn-primary btn-sm" onclick="openModal('edit-product')">Edit</button><button class="btn btn-secondary btn-sm">Restock</button><button class="btn btn-danger btn-sm btn-icon"><svg viewBox="0 0 24 24" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div></div>
+        <div class="prod-admin-card"><div class="pac-img" style="background:linear-gradient(135deg,#FCE4EC,#F8BBD0)"><div class="pac-stock s-active" style="font-size:10px;padding:3px 8px;border-radius:20px;background:#D1FAE5;color:#065F46">In Stock</div>🧅</div><div class="pac-body"><div class="pac-name">Cream & Onion Makhana</div><div style="display:flex;align-items:baseline;gap:5px"><div class="pac-price">₹229</div><div class="pac-sale">₹279</div></div><div class="pac-stats"><div class="pac-stat"><strong>88</strong>Stock</div><div class="pac-stat"><strong>176</strong>Sold</div><div class="pac-stat"><strong>4.5★</strong>Rating</div></div><div class="pac-actions"><button class="btn btn-primary btn-sm" onclick="openModal('edit-product')">Edit</button><button class="btn btn-secondary btn-sm">View</button><button class="btn btn-danger btn-sm btn-icon"><svg viewBox="0 0 24 24" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div></div>
+        <div class="prod-admin-card"><div class="pac-img" style="background:linear-gradient(135deg,#F3E5F5,#E1BEE7)"><div class="pac-stock s-active" style="font-size:10px;padding:3px 8px;border-radius:20px;background:#D1FAE5;color:#065F46">In Stock</div>✨</div><div class="pac-body"><div class="pac-name">Truffle & Herbs Makhana</div><div style="display:flex;align-items:baseline;gap:5px"><div class="pac-price">₹349</div><div class="pac-sale">₹449</div></div><div class="pac-stats"><div class="pac-stat"><strong>44</strong>Stock</div><div class="pac-stat"><strong>122</strong>Sold</div><div class="pac-stat"><strong>4.9★</strong>Rating</div></div><div class="pac-actions"><button class="btn btn-primary btn-sm" onclick="openModal('edit-product')">Edit</button><button class="btn btn-secondary btn-sm">View</button><button class="btn btn-danger btn-sm btn-icon"><svg viewBox="0 0 24 24" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div></div>
+        <div class="prod-admin-card"><div class="pac-img" style="background:linear-gradient(135deg,#E3F2FD,#BBDEFB)"><div class="pac-stock s-active" style="font-size:10px;padding:3px 8px;border-radius:20px;background:#D1FAE5;color:#065F46">In Stock</div>🏔️</div><div class="pac-body"><div class="pac-name">Himalayan Pink Salt</div><div style="display:flex;align-items:baseline;gap:5px"><div class="pac-price">₹219</div><div class="pac-sale">₹269</div></div><div class="pac-stats"><div class="pac-stat"><strong>166</strong>Stock</div><div class="pac-stat"><strong>93</strong>Sold</div><div class="pac-stat"><strong>4.7★</strong>Rating</div></div><div class="pac-actions"><button class="btn btn-primary btn-sm" onclick="openModal('edit-product')">Edit</button><button class="btn btn-secondary btn-sm">View</button><button class="btn btn-danger btn-sm btn-icon"><svg viewBox="0 0 24 24" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div></div>
+        <div class="prod-admin-card"><div class="pac-img" style="background:linear-gradient(135deg,#EFEBE9,#D7CCC8)"><div class="pac-stock s-active" style="font-size:10px;padding:3px 8px;border-radius:20px;background:#D1FAE5;color:#065F46">In Stock</div>🍫</div><div class="pac-body"><div class="pac-name">Dark Chocolate Makhana</div><div style="display:flex;align-items:baseline;gap:5px"><div class="pac-price">₹299</div><div class="pac-sale">₹379</div></div><div class="pac-stats"><div class="pac-stat"><strong>75</strong>Stock</div><div class="pac-stat"><strong>81</strong>Sold</div><div class="pac-stat"><strong>4.8★</strong>Rating</div></div><div class="pac-actions"><button class="btn btn-primary btn-sm" onclick="openModal('edit-product')">Edit</button><button class="btn btn-secondary btn-sm">View</button><button class="btn btn-danger btn-sm btn-icon"><svg viewBox="0 0 24 24" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div></div>
+      </div>
+    </div>
+
+    <!-- ====== CUSTOMERS ====== -->
+    <div class="apg" id="apg-customers">
+      <div class="pg-hdr"><div><div class="pg-tit">Customers</div><div class="pg-sub">10,248 registered customers</div></div><div class="pg-actions"><button class="btn btn-secondary">Export</button><button class="btn btn-primary">Add Customer</button></div></div>
+      <div class="mini-stats">
+        <div class="mstat"><strong>10,248</strong>Total Customers</div>
+        <div class="mstat"><strong style="color:var(--g)">3,841</strong>Active (30d)</div>
+        <div class="mstat"><strong style="color:var(--blue)">2,104</strong>Repeat Buyers</div>
+        <div class="mstat"><strong>₹189</strong>Avg. LTV</div>
+      </div>
+      <div class="tbl-wrap">
+        <div class="tbl-head"><div class="tbl-title">All Customers</div><div class="tbl-tools"><div class="tbl-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input placeholder="Search customers..."></div><select class="fi fi-select" style="width:auto;padding:6px 12px;font-size:12px;border-radius:8px"><option>All Customers</option><option>VIP</option><option>New</option><option>Inactive</option></select></div></div>
+        <table>
+          <thead><tr><th>Customer</th><th>Location</th><th>Orders</th><th>Total Spent</th><th>Last Order</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td><div style="display:flex;align-items:center;gap:10px"><div class="tav" style="width:34px;height:34px;border-radius:50%;background:#66BB6A;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff">PM</div><div><div class="td-title">Priya M.</div><div class="td-sub">priya.m@email.com</div></div></div></td><td>Mumbai, MH</td><td>8</td><td style="font-weight:700">₹2,142</td><td>15 Apr 2025</td><td><span class="status s-active">VIP</span></td><td><button class="btn btn-sm btn-secondary">View</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:#42A5F5;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff">RK</div><div><div class="td-title">Rahul K.</div><div class="td-sub">rahul.k@corp.in</div></div></div></td><td>Bangalore, KA</td><td>14</td><td style="font-weight:700">₹3,486</td><td>14 Apr 2025</td><td><span class="status s-active">VIP</span></td><td><button class="btn btn-sm btn-secondary">View</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:#EF5350;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff">SA</div><div><div class="td-title">Sneha A.</div><div class="td-sub">sneha.a@gmail.com</div></div></div></td><td>Delhi, DL</td><td>5</td><td style="font-weight:700">₹1,245</td><td>13 Apr 2025</td><td><span class="status s-active">Active</span></td><td><button class="btn btn-sm btn-secondary">View</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:#AB47BC;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff">AJ</div><div><div class="td-title">Anjali J.</div><div class="td-sub">anjali.j@email.in</div></div></div></td><td>Pune, MH</td><td>2</td><td style="font-weight:700">₹448</td><td>12 Apr 2025</td><td><span class="status s-active">Active</span></td><td><button class="btn btn-sm btn-secondary">View</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:#FF7043;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff">VT</div><div><div class="td-title">Vijay T.</div><div class="td-sub">vijay.t@startupco.in</div></div></div></td><td>Chennai, TN</td><td>1</td><td style="font-weight:700">₹299</td><td>10 Apr 2025</td><td><span class="status s-pending">New</span></td><td><button class="btn btn-sm btn-secondary">View</button></td></tr>
+          </tbody>
+        </table>
+        <div class="tbl-page"><div class="tbl-page-info">Showing 1–5 of 10,248 customers</div><div class="tbl-page-btns"><button class="pgbtn">‹</button><button class="pgbtn active">1</button><button class="pgbtn">2</button><button class="pgbtn">3</button><button class="pgbtn">›</button></div></div>
+      </div>
+    </div>
+
+    <!-- ====== MARKETING ====== -->
+    <div class="apg" id="apg-marketing">
+      <div class="pg-hdr"><div><div class="pg-tit">Marketing</div><div class="pg-sub">Grow your brand with targeted campaigns</div></div><div class="pg-actions"><button class="btn btn-primary">Create Campaign</button></div></div>
+      <div class="three-col" style="margin-bottom:18px">
+        <div class="card"><div style="font-size:24px;margin-bottom:10px">📧</div><div style="font-size:14px;font-weight:700;margin-bottom:4px">Email Campaigns</div><div style="font-size:12px;color:var(--tl);margin-bottom:14px">Reach customers directly in their inbox</div><div class="mini-stats" style="margin:0 0 14px;flex-direction:column;gap:6px"><div class="mstat card-sm" style="min-width:unset"><strong>3,841</strong>Subscribers</div><div class="mstat card-sm" style="min-width:unset"><strong style="color:var(--g)">42.8%</strong>Open Rate</div></div><button class="btn btn-primary" style="width:100%">Create Email</button></div>
+        <div class="card"><div style="font-size:24px;margin-bottom:10px">📱</div><div style="font-size:14px;font-weight:700;margin-bottom:4px">SMS Campaigns</div><div style="font-size:12px;color:var(--tl);margin-bottom:14px">Send targeted text messages to opt-ins</div><div class="mini-stats" style="margin:0 0 14px;flex-direction:column;gap:6px"><div class="mstat card-sm" style="min-width:unset"><strong>1,204</strong>Opted In</div><div class="mstat card-sm" style="min-width:unset"><strong style="color:var(--g)">91.2%</strong>Delivery Rate</div></div><button class="btn btn-secondary" style="width:100%">Create SMS</button></div>
+        <div class="card"><div style="font-size:24px;margin-bottom:10px">📢</div><div style="font-size:14px;font-weight:700;margin-bottom:4px">Social Ads</div><div style="font-size:12px;color:var(--tl);margin-bottom:14px">Facebook, Instagram & Google Ads integration</div><div class="mini-stats" style="margin:0 0 14px;flex-direction:column;gap:6px"><div class="mstat card-sm" style="min-width:unset"><strong>₹18,400</strong>Ad Spend</div><div class="mstat card-sm" style="min-width:unset"><strong style="color:var(--g)">3.2x</strong>ROAS</div></div><button class="btn btn-secondary" style="width:100%">Connect Ads</button></div>
+      </div>
+      <div class="tbl-wrap">
+        <div class="tbl-head"><div class="tbl-title">Recent Campaigns</div></div>
+        <table>
+          <thead><tr><th>Campaign</th><th>Type</th><th>Sent</th><th>Open Rate</th><th>Click Rate</th><th>Revenue</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><div class="td-title">April Snack Drop 🌶</div><div class="td-sub">Sent 14 Apr 2025</div></td><td>Email</td><td>3,841</td><td style="color:var(--g);font-weight:700">44.2%</td><td>18.6%</td><td style="font-weight:700">₹28,410</td><td><span class="status s-delivered">Completed</span></td></tr>
+            <tr><td><div class="td-title">Summer Sale Tease</div><div class="td-sub">Sent 7 Apr 2025</div></td><td>Email</td><td>3,690</td><td style="color:var(--g);font-weight:700">38.1%</td><td>14.2%</td><td style="font-weight:700">₹19,280</td><td><span class="status s-delivered">Completed</span></td></tr>
+            <tr><td><div class="td-title">Welcome Series - Day 3</div><div class="td-sub">Automated</div></td><td>Email</td><td>248</td><td style="color:var(--g);font-weight:700">62.4%</td><td>28.1%</td><td style="font-weight:700">₹8,640</td><td><span class="status s-active">Active</span></div></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== DISCOUNTS ====== -->
+    <div class="apg" id="apg-discounts">
+      <div class="pg-hdr"><div><div class="pg-tit">Discounts & Coupons</div><div class="pg-sub">Manage promotional codes and automatic discounts</div></div><div class="pg-actions"><button class="btn btn-primary" onclick="openModal('add-coupon')">Create Discount</button></div></div>
+      <div class="tbl-wrap">
+        <div class="tbl-head"><div class="tbl-title">Active Discounts (3)</div><div class="tbl-tools"><div class="tbl-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input placeholder="Search discounts..."></div></div></div>
+        <table>
+          <thead><tr><th>Code / Name</th><th>Type</th><th>Value</th><th>Usage</th><th>Min. Order</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td><div class="td-title">WELCOME10</div><div class="td-sub">New customer welcome offer</div></td><td>Percentage</td><td style="font-weight:700;color:var(--g)">10% off</td><td>842 / ∞</td><td>₹199</td><td>No expiry</td><td><span class="status s-active">Active</span></td><td><div style="display:flex;gap:6px"><button class="btn btn-sm btn-secondary">Edit</button><button class="btn btn-sm btn-danger">Disable</button></div></td></tr>
+            <tr><td><div class="td-title">SUMMER25</div><div class="td-sub">Summer sale 2025</div></td><td>Percentage</td><td style="font-weight:700;color:var(--g)">25% off</td><td>148 / 500</td><td>₹399</td><td>30 Jun 2025</td><td><span class="status s-active">Active</span></td><td><div style="display:flex;gap:6px"><button class="btn btn-sm btn-secondary">Edit</button><button class="btn btn-sm btn-danger">Disable</button></div></td></tr>
+            <tr><td><div class="td-title">FREESHIP</div><div class="td-sub">Free shipping for all</div></td><td>Shipping</td><td style="font-weight:700;color:var(--g)">Free Ship</td><td>2,104 / ∞</td><td>₹299</td><td>No expiry</td><td><span class="status s-active">Active</span></td><td><div style="display:flex;gap:6px"><button class="btn btn-sm btn-secondary">Edit</button><button class="btn btn-sm btn-danger">Disable</button></div></td></tr>
+            <tr><td><div class="td-title">FLAT50</div><div class="td-sub">Flat ₹50 cashback</div></td><td>Fixed Amount</td><td style="font-weight:700;color:var(--g)">₹50 off</td><td>310 / 1000</td><td>₹249</td><td>15 May 2025</td><td><span class="status s-pending">Draft</span></td><td><div style="display:flex;gap:6px"><button class="btn btn-sm btn-secondary">Edit</button><button class="btn btn-sm btn-primary">Activate</button></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== ANALYTICS ====== -->
+    <div class="apg" id="apg-analytics">
+      <div class="pg-hdr"><div><div class="pg-tit">Analytics</div><div class="pg-sub">Performance insights for your store</div></div><div class="pg-actions"><select class="btn btn-secondary fi" style="border-radius:var(--r10);width:auto"><option>Last 30 Days</option><option>Last 90 Days</option><option>This Year</option></select></div></div>
+      <div class="metric-row" style="margin-bottom:18px">
+        <div class="metric-card"><div class="metric-label">Conversion Rate</div><div class="metric-val" style="color:var(--g)">3.4%</div><div class="metric-change change-up">↑ 0.8% from last period</div></div>
+        <div class="metric-card"><div class="metric-label">Avg. Session Duration</div><div class="metric-val">2m 48s</div><div class="metric-change change-up">↑ 14s from last period</div></div>
+        <div class="metric-card"><div class="metric-label">Bounce Rate</div><div class="metric-val" style="color:var(--org)">41.2%</div><div class="metric-change change-dn">↑ 2.1% from last period</div></div>
+        <div class="metric-card"><div class="metric-label">Cart Abandonment</div><div class="metric-val" style="color:var(--red)">68.4%</div><div class="metric-change change-dn">↑ 3.2% from last period</div></div>
+        <div class="metric-card"><div class="metric-label">Pages Per Session</div><div class="metric-val">4.2</div><div class="metric-change change-up">↑ 0.4 from last period</div></div>
+        <div class="metric-card"><div class="metric-label">Repeat Purchase Rate</div><div class="metric-val" style="color:var(--g)">42.1%</div><div class="metric-change change-up">↑ 5.8% from last period</div></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-hdr"><div><div class="chart-tit">Traffic Sources</div></div></div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>🔍 Organic Search</span><span style="font-weight:700">42%</span></div><div class="progress-bar"><div class="progress-fill" style="width:42%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>📱 Social Media</span><span style="font-weight:700">28%</span></div><div class="progress-bar"><div class="progress-fill" style="width:28%;background:var(--blue)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>📧 Email</span><span style="font-weight:700">18%</span></div><div class="progress-bar"><div class="progress-fill" style="width:18%;background:var(--org)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>🔗 Direct</span><span style="font-weight:700">8%</span></div><div class="progress-bar"><div class="progress-fill" style="width:8%;background:var(--purp)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>💸 Paid Ads</span><span style="font-weight:700">4%</span></div><div class="progress-bar"><div class="progress-fill" style="width:4%;background:var(--red)"></div></div></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr"><div class="chart-tit">Top Pages</div></div>
+          <table style="font-size:13px">
+            <thead><tr><th style="padding:8px 0">Page</th><th style="padding:8px 0;text-align:right">Views</th><th style="text-align:right;padding:8px 0">Conv.</th></tr></thead>
+            <tbody>
+              <tr><td style="padding:8px 0;border-bottom:1px solid var(--b)">/ (Home)</td><td style="text-align:right;border-bottom:1px solid var(--b);font-weight:600">12,480</td><td style="text-align:right;border-bottom:1px solid var(--b);color:var(--g);font-weight:700">3.8%</td></tr>
+              <tr><td style="padding:8px 0;border-bottom:1px solid var(--b)">/shop</td><td style="text-align:right;border-bottom:1px solid var(--b);font-weight:600">8,241</td><td style="text-align:right;border-bottom:1px solid var(--b);color:var(--g);font-weight:700">5.2%</td></tr>
+              <tr><td style="padding:8px 0;border-bottom:1px solid var(--b)">/product/peri-peri</td><td style="text-align:right;border-bottom:1px solid var(--b);font-weight:600">6,184</td><td style="text-align:right;border-bottom:1px solid var(--b);color:var(--g);font-weight:700">8.4%</td></tr>
+              <tr><td style="padding:8px 0">/cart</td><td style="text-align:right;font-weight:600">2,841</td><td style="text-align:right;color:var(--org);font-weight:700">31.6%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== CONTENT ====== -->
+    <div class="apg" id="apg-content">
+      <div class="pg-hdr"><div><div class="pg-tit">Content Management</div><div class="pg-sub">Edit pages, banners, blog posts, and site content</div></div><div class="pg-actions"><button class="btn btn-primary">Save Changes</button></div></div>
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🏠 Homepage Hero Banner</div>
+            <div class="form-grid">
+              <div class="fg full"><label>Hero Headline</label><input class="fi" value="This Is Not Your Regular Snack"></div>
+              <div class="fg full"><label>Subheadline</label><input class="fi" value="Clean. Crunchy. Addictive."></div>
+              <div class="fg"><label>CTA Button Text</label><input class="fi" value="Shop Now"></div>
+              <div class="fg"><label>CTA Button Link</label><input class="fi" value="/shop"></div>
+              <div class="fg full"><label>Banner Background Style</label>
+                <select class="fi fi-select"><option>Gradient (Light Green)</option><option>Solid Color</option><option>Image Background</option></select>
+              </div>
+            </div>
+            <div style="margin-top:14px"><div class="img-upload"><div class="img-upload-ico">🖼️</div><div class="img-upload-txt">Click to upload hero banner image</div><div class="img-upload-hint">Recommended: 1920×800px, PNG or JPG, max 5MB</div></div></div>
+          </div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">📝 Blog Posts</div>
+            <div style="margin-bottom:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--b);border-radius:var(--r10);cursor:pointer;transition:background .2s" onmouseover="this.style.background='var(--hov)'" onmouseout="this.style.background='transparent'">
+                <div><div style="font-size:13px;font-weight:600">5 Benefits of Eating Makhana Daily</div><div style="font-size:11px;color:var(--tl)">Healthy Eating · 5 min · Published</div></div>
+                <button class="btn btn-sm btn-secondary">Edit</button>
+              </div>
+            </div>
+            <div style="margin-bottom:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--b);border-radius:var(--r10)">
+                <div><div style="font-size:13px;font-weight:600">Healthy Office Snack Ideas for 2025</div><div style="font-size:11px;color:var(--tl)">Recipes · 4 min · Published</div></div>
+                <button class="btn btn-sm btn-secondary">Edit</button>
+              </div>
+            </div>
+            <button class="btn btn-primary" style="width:100%">+ Create New Post</button>
+          </div>
+          <div class="card">
+            <div class="form-section-tit">📃 Static Pages</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--b);border-radius:var(--r10)"><span style="font-size:13px;font-weight:600">About Us</span><button class="btn btn-sm btn-secondary">Edit</button></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--b);border-radius:var(--r10)"><span style="font-size:13px;font-weight:600">Contact Us</span><button class="btn btn-sm btn-secondary">Edit</button></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--b);border-radius:var(--r10)"><span style="font-size:13px;font-weight:600">Privacy Policy</span><button class="btn btn-sm btn-secondary">Edit</button></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--b);border-radius:var(--r10)"><span style="font-size:13px;font-weight:600">Terms of Service</span><button class="btn btn-sm btn-secondary">Edit</button></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--b);border-radius:var(--r10)"><span style="font-size:13px;font-weight:600">FAQ</span><button class="btn btn-sm btn-secondary">Edit</button></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">📣 Announcements</div>
+            <div class="fg" style="margin-bottom:12px"><label>Announcement Bar Text</label><input class="fi" value="🌿 Free shipping on orders above ₹399!"></div>
+            <div class="toggle-wrap"><div><div class="toggle-label">Show Announcement Bar</div><div class="toggle-sub">Display at top of website</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🔗 Footer Links</div>
+            <div class="fg" style="margin-bottom:12px"><label>Company Tagline</label><textarea class="fi" rows="2">Premium makhana snacks — roasted, hand-seasoned, and guilt-free.</textarea></div>
+            <div class="fg" style="margin-bottom:12px"><label>Support Email</label><input class="fi" value="support@nakednuts.in"></div>
+            <div class="fg"><label>Support Phone</label><input class="fi" value="+91 98765 43210"></div>
+          </div>
+          <div class="card">
+            <div class="form-section-tit">📱 Social Media Links</div>
+            <div class="fg" style="margin-bottom:10px"><label>Instagram</label><input class="fi" value="https://instagram.com/nakednuts"></div>
+            <div class="fg" style="margin-bottom:10px"><label>Twitter / X</label><input class="fi" value="https://twitter.com/nakednuts"></div>
+            <div class="fg" style="margin-bottom:10px"><label>YouTube</label><input class="fi" value="https://youtube.com/@nakednuts"></div>
+            <div class="fg"><label>Facebook</label><input class="fi" value="https://facebook.com/nakednuts"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== CUSTOMIZE / BRANDING ====== -->
+    <div class="apg" id="apg-customize">
+      <div class="pg-hdr"><div><div class="pg-tit">Customize Store</div><div class="pg-sub">Control your brand identity, colors, fonts, and layout</div></div><div class="pg-actions"><button class="btn btn-secondary">Reset</button><button class="btn btn-primary">Save & Publish</button></div></div>
+      <div class="side-layout">
+        <div>
+          <!-- BRANDING -->
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🏷️ Branding</div>
+            <div class="two-col" style="margin-bottom:16px">
+              <div><div style="font-size:12px;font-weight:600;margin-bottom:8px">Logo Upload</div><div class="img-upload" style="padding:20px"><div class="img-upload-ico" style="font-size:28px">🖼️</div><div class="img-upload-txt" style="font-size:12px">Upload Logo</div><div class="img-upload-hint">PNG, SVG · Max 2MB</div></div></div>
+              <div><div style="font-size:12px;font-weight:600;margin-bottom:8px">Favicon</div><div class="img-upload" style="padding:20px"><div class="img-upload-ico" style="font-size:28px">🌿</div><div class="img-upload-txt" style="font-size:12px">Upload Favicon</div><div class="img-upload-hint">32×32px ICO/PNG</div></div></div>
+            </div>
+            <div class="fg" style="margin-bottom:12px"><label>Store Name</label><input class="fi" value="Naked Nuts"></div>
+            <div class="fg"><label>Tagline</label><input class="fi" value="Clean. Crunchy. Addictive."></div>
+          </div>
+
+          <!-- COLORS -->
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🎨 Color Palette</div>
+            <div style="display:flex;flex-direction:column;gap:14px">
+              <div><div style="font-size:12px;font-weight:600;margin-bottom:8px">Primary Color</div>
+                <div class="color-row">
+                  <div class="color-swatch active" style="background:#2E7D32" title="#2E7D32"><input type="color" value="#2E7D32" onchange="updateColor(this,'primary')"></div>
+                  <div class="color-swatch" style="background:#1565C0"><input type="color" value="#1565C0"></div>
+                  <div class="color-swatch" style="background:#6A1B9A"><input type="color" value="#6A1B9A"></div>
+                  <div class="color-swatch" style="background:#BF360C"><input type="color" value="#BF360C"></div>
+                  <div class="color-swatch" style="background:#4E342E"><input type="color" value="#4E342E"></div>
+                  <div class="color-swatch" style="background:#37474F"><input type="color" value="#37474F"></div>
+                  <div style="display:flex;align-items:center;gap:6px;flex:1">
+                    <input type="color" id="custom-primary" value="#2E7D32" oninput="updateColor(this,'primary')" style="width:36px;height:36px;border-radius:8px;cursor:pointer;border:2px solid var(--b)">
+                    <input class="fi" value="#2E7D32" id="color-hex" style="font-family:monospace;font-size:12px" oninput="this.previousElementSibling.value=this.value">
+                  </div>
+                </div>
+              </div>
+              <div><div style="font-size:12px;font-weight:600;margin-bottom:8px">Background Color</div>
+                <div class="color-row">
+                  <div class="color-swatch active" style="background:#FFFFFF;border:1px solid var(--b)"><input type="color" value="#FFFFFF"></div>
+                  <div class="color-swatch" style="background:#FAFAF8;border:1px solid var(--b)"><input type="color" value="#FAFAF8"></div>
+                  <div class="color-swatch" style="background:#F5F5DC"><input type="color" value="#F5F5DC"></div>
+                  <div class="color-swatch" style="background:#E8F5E9"><input type="color" value="#E8F5E9"></div>
+                  <div class="color-swatch" style="background:#F3E5F5"><input type="color" value="#F3E5F5"></div>
+                </div>
+              </div>
+              <div><div style="font-size:12px;font-weight:600;margin-bottom:8px">Button Color</div>
+                <div class="color-row">
+                  <div class="color-swatch active" style="background:#2E7D32"><input type="color" value="#2E7D32"></div>
+                  <div class="color-swatch" style="background:#1565C0"><input type="color" value="#1565C0"></div>
+                  <div class="color-swatch" style="background:#111827"><input type="color" value="#111827"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FONTS -->
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🔤 Typography</div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:10px">Heading Font</div>
+            <div class="three-col" style="margin-bottom:16px">
+              <div class="font-option active" onclick="selectFont(this)"><div class="fo-name" style="font-family:'Playfair Display',serif">Playfair</div><div class="fo-meta">Elegant Serif</div></div>
+              <div class="font-option" onclick="selectFont(this)"><div class="fo-name" style="font-family:'Inter',sans-serif;font-weight:900">Inter</div><div class="fo-meta">Modern Sans</div></div>
+              <div class="font-option" onclick="selectFont(this)"><div class="fo-name" style="font-family:Georgia,serif">Georgia</div><div class="fo-meta">Classic Serif</div></div>
+            </div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:10px">Body Font</div>
+            <div class="three-col">
+              <div class="font-option active" onclick="selectFont(this)"><div class="fo-name" style="font-family:'Inter',sans-serif">Inter</div><div class="fo-meta">Clean & Modern</div></div>
+              <div class="font-option" onclick="selectFont(this)"><div class="fo-name" style="font-family:'DM Sans',sans-serif">DM Sans</div><div class="fo-meta">Geometric</div></div>
+              <div class="font-option" onclick="selectFont(this)"><div class="fo-name" style="font-family:system-ui">System UI</div><div class="fo-meta">Native & Fast</div></div>
+            </div>
+          </div>
+
+          <!-- TOGGLES -->
+          <div class="card">
+            <div class="form-section-tit">⚙️ Features</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="toggle-wrap"><div><div class="toggle-label">Dark Mode Toggle</div><div class="toggle-sub">Allow users to switch to dark mode</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="toggle-wrap"><div><div class="toggle-label">Sticky Header</div><div class="toggle-sub">Keep navigation visible while scrolling</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="toggle-wrap"><div><div class="toggle-label">Quick View Modal</div><div class="toggle-sub">Allow quick view of products without page reload</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="toggle-wrap"><div><div class="toggle-label">Wishlist</div><div class="toggle-sub">Let customers save products to wishlist</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+              <div class="toggle-wrap"><div><div class="toggle-label">Stock Counter</div><div class="toggle-sub">Show "Only X left" urgency on product pages</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE PREVIEW -->
+        <div style="position:sticky;top:80px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:11px">Live Preview</div>
+          <div class="custom-preview" id="live-preview">
+            <div class="preview-nav" id="prev-nav"><div class="prev-logo">Naked Nuts</div><div style="display:flex;gap:8px"><div style="background:rgba(255,255,255,.2);border-radius:4px;padding:2px 8px;color:#fff;font-size:10px">Shop</div><div style="background:rgba(255,255,255,.2);border-radius:4px;padding:2px 8px;color:#fff;font-size:10px">Blog</div></div></div>
+            <div class="preview-hero" id="prev-hero">
+              <div class="prv-h" id="prev-headline">This Is Not Your Regular Snack</div>
+              <div style="font-size:11px;color:#555">Clean. Crunchy. Addictive.</div>
+              <div class="prv-btn" id="prev-btn">Shop Now</div>
+            </div>
+            <div style="padding:14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+              <div style="border-radius:8px;border:1px solid #E5E7EB;padding:10px;text-align:center"><div style="font-size:24px">🌶️</div><div style="font-size:10px;font-weight:700;margin-top:4px">Peri Peri</div><div style="font-size:10px;color:#2E7D32;font-weight:700" id="prev-price">₹249</div></div>
+              <div style="border-radius:8px;border:1px solid #E5E7EB;padding:10px;text-align:center"><div style="font-size:24px">🧀</div><div style="font-size:10px;font-weight:700;margin-top:4px">Cheese</div><div style="font-size:10px;color:#2E7D32;font-weight:700">₹249</div></div>
+              <div style="border-radius:8px;border:1px solid #E5E7EB;padding:10px;text-align:center"><div style="font-size:24px">🌿</div><div style="font-size:10px;font-weight:700;margin-top:4px">Mint</div><div style="font-size:10px;color:#2E7D32;font-weight:700">₹219</div></div>
+            </div>
+          </div>
+          <div style="margin-top:12px;font-size:11px;color:var(--tl);text-align:center">Preview updates live as you make changes</div>
+          <button class="btn btn-secondary" style="width:100%;margin-top:10px" onclick="window.open('naked_nuts_store.html','_blank')">Open Full Preview →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== SEO ====== -->
+    <div class="apg" id="apg-seo">
+      <div class="pg-hdr"><div><div class="pg-tit">SEO & URL Settings</div><div class="pg-sub">Optimize your store for search engines</div></div><div class="pg-actions"><button class="btn btn-primary">Save SEO Settings</button></div></div>
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🔍 Homepage SEO</div>
+            <div class="fg" style="margin-bottom:12px"><label>Meta Title <span style="color:var(--tl);font-weight:400">(55–60 chars recommended)</span></label><input class="fi" value="Naked Nuts — Premium Makhana Snacks | Clean & Crunchy"><div class="fi-hint">Current: 52 chars ✅</div></div>
+            <div class="fg" style="margin-bottom:12px"><label>Meta Description <span style="color:var(--tl);font-weight:400">(150–160 chars)</span></label><textarea class="fi" rows="3">Clean. Crunchy. Addictive. Premium flavored makhana roasted not fried. High protein, 100% natural fox nut snacks. Free shipping on orders above ₹399.</textarea><div class="fi-hint">Current: 148 chars ✅</div></div>
+            <div class="fg" style="margin-bottom:12px"><label>URL Slug</label><div style="display:flex;gap:8px"><span style="padding:10px 13px;background:var(--bg);border:1.5px solid var(--b);border-radius:var(--r10);font-size:13px;color:var(--tl);white-space:nowrap">nakednuts.in/</span><input class="fi" value="home" style="flex:1"></div></div>
+            <div class="fg"><label>Canonical URL</label><input class="fi" value="https://nakednuts.in/"></div>
+          </div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🗺️ Sitemap & Robots</div>
+            <div class="toggle-wrap" style="margin-bottom:10px"><div><div class="toggle-label">Auto-generate Sitemap</div><div class="toggle-sub">sitemap.xml updates automatically</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="toggle-wrap" style="margin-bottom:10px"><div><div class="toggle-label">Allow Search Engine Indexing</div><div class="toggle-sub">Disabling will add noindex to all pages</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <button class="btn btn-secondary" style="margin-top:12px">Download sitemap.xml</button>
+          </div>
+          <div class="card">
+            <div class="form-section-tit">🔗 URL Redirects</div>
+            <div style="display:flex;gap:8px;margin-bottom:11px"><input class="fi" placeholder="/old-url" style="flex:1"><span style="line-height:44px;padding:0 6px;color:var(--tl)">→</span><input class="fi" placeholder="/new-url" style="flex:1"><button class="btn btn-primary btn-sm" style="white-space:nowrap">Add</button></div>
+            <div style="font-size:12px;color:var(--tl);padding:8px 0;border-bottom:1px solid var(--b)">/products/peri-peri → /shop/peri-peri-makhana</div>
+            <div style="font-size:12px;color:var(--tl);padding:8px 0">/about-us → /about</div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">👁️ Search Preview</div>
+            <div style="font-size:12px;font-weight:600;color:var(--tl);margin-bottom:10px">How your site looks on Google:</div>
+            <div class="seo-preview">
+              <div class="seo-url">nakednuts.in</div>
+              <div class="seo-title">Naked Nuts — Premium Makhana Snacks | Clean & Crunchy</div>
+              <div class="seo-desc">Clean. Crunchy. Addictive. Premium flavored makhana roasted not fried. High protein, 100% natural fox nut snacks. Free shipping on orders above ₹399.</div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">📊 Keywords</div>
+            <div class="fg" style="margin-bottom:12px"><label>Target Keywords</label>
+              <div class="tags-container">
+                <div class="tag-item">makhana<span class="tag-rm">×</span></div>
+                <div class="tag-item">fox nuts<span class="tag-rm">×</span></div>
+                <div class="tag-item">healthy snacks india<span class="tag-rm">×</span></div>
+                <div class="tag-item">peri peri makhana<span class="tag-rm">×</span></div>
+                <input class="tags-in" placeholder="Add keyword...">
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="form-section-tit">🌐 Open Graph (Social)</div>
+            <div class="fg" style="margin-bottom:12px"><label>OG Title</label><input class="fi" value="Naked Nuts — Premium Makhana"></div>
+            <div class="fg" style="margin-bottom:12px"><label>OG Description</label><textarea class="fi" rows="2">Clean. Crunchy. Addictive. Premium makhana crafted for those who refuse to compromise.</textarea></div>
+            <div><div class="img-upload" style="padding:16px"><div class="img-upload-ico" style="font-size:24px">🖼️</div><div class="img-upload-txt" style="font-size:12px">Upload OG Image (1200×630px)</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== SETTINGS ====== -->
+    <div class="apg" id="apg-settings">
+      <div class="pg-hdr"><div><div class="pg-tit">Settings</div><div class="pg-sub">Configure your store's core settings</div></div><div class="pg-actions"><button class="btn btn-primary">Save Settings</button></div></div>
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🏪 Store Details</div>
+            <div class="fg" style="margin-bottom:12px"><label>Store Name</label><input class="fi" value="Naked Nuts"></div>
+            <div class="fg" style="margin-bottom:12px"><label>Store Email</label><input class="fi" value="support@nakednuts.in"></div>
+            <div class="fg" style="margin-bottom:12px"><label>Store Phone</label><input class="fi" value="+91 98765 43210"></div>
+            <div class="fg"><label>Business Address</label><textarea class="fi" rows="2">Mumbai, Maharashtra, India — 400001</textarea></div>
+          </div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">💰 Currency & Payments</div>
+            <div class="fg" style="margin-bottom:12px"><label>Store Currency</label>
+              <select class="fi fi-select"><option>INR (₹) — Indian Rupee</option><option>USD ($) — US Dollar</option><option>EUR (€) — Euro</option><option>GBP (£) — British Pound</option></select>
+            </div>
+            <div class="fg" style="margin-bottom:12px"><label>Payment Gateway</label>
+              <select class="fi fi-select"><option>Razorpay</option><option>Stripe</option><option>PayU</option><option>PayPal</option></select>
+            </div>
+            <div class="fg"><label>Razorpay Key ID</label><input class="fi" value="rzp_live_••••••••••••" type="password"></div>
+          </div>
+          <div class="card">
+            <div class="form-section-tit">📦 Shipping Settings</div>
+            <div class="fg" style="margin-bottom:12px"><label>Free Shipping Threshold</label><input class="fi" value="399" type="number"><div class="fi-hint">Orders above this value get free shipping</div></div>
+            <div class="fg" style="margin-bottom:12px"><label>Standard Shipping Rate (₹)</label><input class="fi" value="49" type="number"></div>
+            <div class="toggle-wrap"><div><div class="toggle-label">Nationwide Shipping</div><div class="toggle-sub">Ship to all states in India</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🔐 Admin Access</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--b);border-radius:var(--r10)">
+                <div style="display:flex;align-items:center;gap:10px"><div class="sb-avatar">A</div><div><div style="font-size:13px;font-weight:600">Admin User</div><div style="font-size:11px;color:var(--tl)">Super Admin · admin@nakednuts.in</div></div></div>
+                <span class="status s-active">Active</span>
+              </div>
+            </div>
+            <button class="btn btn-secondary" style="width:100%;margin-bottom:8px">+ Invite Team Member</button>
+            <button class="btn btn-secondary" style="width:100%">Manage Roles & Permissions</button>
+          </div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="form-section-tit">🌍 Internationalization</div>
+            <div class="fg" style="margin-bottom:12px"><label>Default Language</label>
+              <select class="fi fi-select"><option>English (EN)</option><option>Hindi (HI)</option><option>Tamil (TA)</option></select>
+            </div>
+            <div class="toggle-wrap" style="margin-bottom:10px"><div><div class="toggle-label">Multi-language Support</div><div class="toggle-sub">Show language switcher in header</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+            <div class="toggle-wrap"><div><div class="toggle-label">Multi-currency Support</div><div class="toggle-sub">Detect and convert based on location</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="card">
+            <div class="form-section-tit">🔔 Notifications</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="toggle-wrap"><div><div class="toggle-label">New Order Alerts</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="toggle-wrap"><div><div class="toggle-label">Low Stock Alerts</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="toggle-wrap"><div><div class="toggle-label">New Customer Signup</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+              <div class="toggle-wrap"><div><div class="toggle-label">Daily Revenue Report</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ====== MODALS ====== -->
+
+<!-- Add/Edit Product Modal -->
+<div class="modal-bg" id="modal-add-product">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-tit">Add New Product</div>
+      <button class="modal-close" onclick="closeModal('add-product')">✕</button>
+    </div>
+    <div class="form-grid" style="margin-bottom:16px">
+      <div class="fg full"><label>Product Name</label><input id="ap-name" class="fi" placeholder="e.g. Peri Peri Makhana"></div>
+      <div class="fg full"><label>Description</label><textarea id="ap-desc" class="fi" rows="4" placeholder="Describe your product..."></textarea></div>
+      <div class="fg"><label>Price (₹)</label><input id="ap-price" class="fi" type="number" placeholder="249"></div>
+      <div class="fg"><label>Compare-at Price (₹)</label><input id="ap-mrp" class="fi" type="number" placeholder="299"></div>
+      <div class="fg"><label>Category</label><select id="ap-cat" class="fi fi-select"><option value="spicy">Spicy</option><option value="classic">Classic</option><option value="premium">Premium</option></select></div>
+      <div class="fg"><label>Stock Quantity</label><input class="fi" type="number" placeholder="100"></div>
+      <div class="fg"><label>Emoji Icon</label><input id="ap-emoji" class="fi" placeholder="e.g. 🌶️" value="🌟"></div>
+      <div class="fg"><label>SKU</label><input class="fi" placeholder="NN-PP-80G"></div>
+      <div class="fg full"><label>Tags</label>
+        <div class="tags-container"><div class="tag-item">makhana<span class="tag-rm">×</span></div><div class="tag-item">spicy<span class="tag-rm">×</span></div><input class="tags-in" placeholder="Add tag..."></div>
+      </div>
+    </div>
+    <div style="margin-bottom:16px"><div class="form-section-tit">Product Images</div>
+      <div class="img-upload"><div class="img-upload-ico">📷</div><div class="img-upload-txt">Drop images or click to browse</div><div class="img-upload-hint">PNG, JPG, WEBP · Max 5MB each · Recommended 800×800px</div></div>
+    </div>
+    <div class="toggle-wrap" style="margin-bottom:18px"><div><div class="toggle-label">Publish immediately</div><div class="toggle-sub">Product visible in store right away</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="closeModal('add-product')">Cancel</button>
+      <button class="btn btn-primary" onclick="adminAddProduct()">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-edit-product">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-tit">Edit Product</div><button class="modal-close" onclick="closeModal('edit-product')">✕</button></div>
+    <div class="form-grid" style="margin-bottom:16px">
+      <div class="fg full"><label>Product Name</label><input class="fi" value="Peri Peri Makhana"></div>
+      <div class="fg full"><label>Description</label><textarea class="fi" rows="3">Tangy, fiery, and dangerously addictive. Our bestseller.</textarea></div>
+      <div class="fg"><label>Price (₹)</label><input class="fi" type="number" value="249"></div>
+      <div class="fg"><label>Compare-at Price (₹)</label><input class="fi" type="number" value="299"></div>
+      <div class="fg"><label>Stock</label><input class="fi" type="number" value="142"></div>
+      <div class="fg"><label>Category</label><select class="fi fi-select"><option>Spicy</option><option>Classic</option><option>Premium</option></select></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-danger" onclick="closeModal('edit-product')">Delete Product</button>
+      <button class="btn btn-secondary" onclick="closeModal('edit-product')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('edit-product');showAdminToast('✅ Product updated!')">Update Product</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-add-coupon">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-tit">Create Discount</div><button class="modal-close" onclick="closeModal('add-coupon')">✕</button></div>
+    <div class="form-grid">
+      <div class="fg full"><label>Discount Code</label><div style="display:flex;gap:8px"><input class="fi" placeholder="e.g. SUMMER25" style="flex:1"><button class="btn btn-secondary btn-sm">Generate</button></div></div>
+      <div class="fg"><label>Discount Type</label><select class="fi fi-select"><option>Percentage</option><option>Fixed Amount</option><option>Free Shipping</option></select></div>
+      <div class="fg"><label>Value</label><input class="fi" placeholder="e.g. 10 (for 10%)" type="number"></div>
+      <div class="fg"><label>Minimum Order Amount (₹)</label><input class="fi" type="number" placeholder="199"></div>
+      <div class="fg"><label>Usage Limit</label><input class="fi" type="number" placeholder="Leave blank for unlimited"></div>
+      <div class="fg"><label>Expiry Date</label><input class="fi" type="date"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
+      <button class="btn btn-secondary" onclick="closeModal('add-coupon')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('add-coupon');showAdminToast('✅ Discount created!')">Create Discount</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="admin-toast" style="position:fixed;bottom:28px;right:28px;z-index:9999;background:var(--t);color:var(--card);padding:14px 22px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.2);opacity:0;transform:translateY(14px);transition:all .3s;pointer-events:none;max-width:300px"></div>
+
+<script>
+/* ===== ADMIN PAGE SYSTEM ===== */
+function apg(name) {
+  document.querySelectorAll('.apg').forEach(p=>p.classList.remove('act'));
+  const el=document.getElementById('apg-'+name);
+  if(el) el.classList.add('act');
+  document.querySelectorAll('.sl-item').forEach(i=>i.classList.remove('active'));
+  // Update topbar path
+  const labels={dashboard:'Dashboard',orders:'Orders',products:'Products',customers:'Customers',marketing:'Marketing',discounts:'Discounts',analytics:'Analytics',content:'Content',customize:'Customize Store',seo:'SEO & URLs',settings:'Settings'};
+  document.querySelector('.tb-left .tb-path').innerHTML = `<strong>${labels[name]||name}</strong>`;
+}
+
+/* ===== SIDEBAR TOGGLE ===== */
+function toggleSidebar() {
+  const sb=document.getElementById('sidebar');
+  const main=document.getElementById('main');
+  sb.classList.toggle('collapsed');
+  main.classList.toggle('expanded');
+}
+
+/* ===== NOTIFICATIONS ===== */
+function toggleNotif() {
+  document.getElementById('notif-panel').classList.toggle('open');
+}
+
+/* ===== DARK MODE ===== */
+function toggleDark() {
+  document.body.classList.toggle('dark');
+}
+
+/* ===== MODALS ===== */
+function openModal(name) {
+  const m=document.getElementById('modal-'+name);
+  if(m) m.classList.add('open');
+}
+function closeModal(name) {
+  const m=document.getElementById('modal-'+name);
+  if(m) m.classList.remove('open');
+}
+// Close on backdrop click
+document.querySelectorAll('.modal-bg').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m) m.classList.remove('open')});
+});
+
+/* ===== TOAST ===== */
+let atoastTimer;
+function showAdminToast(msg) {
+  clearTimeout(atoastTimer);
+  const t=document.getElementById('admin-toast');
+  t.textContent=msg;t.style.opacity='1';t.style.transform='translateY(0)';
+  atoastTimer=setTimeout(()=>{t.style.opacity='0';t.style.transform='translateY(14px)'},3000);
+}
+
+/* ===== ADMIN SYNC (LOCALSTORAGE) ===== */
+(function adminSetupSync() {
+  document.querySelectorAll('.fi').forEach(input => {
+    const label = input.previousElementSibling?.textContent;
+    if(label === 'Store Name' && localStorage.getItem('nn_store_name')) input.value = localStorage.getItem('nn_store_name');
+    if(label === 'Hero Headline' && localStorage.getItem('nn_hero_headline')) input.value = localStorage.getItem('nn_hero_headline');
+    if(label === 'Subheadline' && localStorage.getItem('nn_hero_sub')) input.value = localStorage.getItem('nn_hero_sub');
+  });
+  const pc = localStorage.getItem('nn_primary_color');
+  if(pc) {
+    const ci = document.getElementById('custom-primary');
+    if(ci) { ci.value = pc; if(window.updateColor) {setTimeout(()=>window.updateColor(ci, 'primary'),50);} }
+  }
+
+  document.querySelectorAll('.fi').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const label = e.target.previousElementSibling?.textContent;
+      if(label === 'Store Name') localStorage.setItem('nn_store_name', e.target.value);
+      if(label === 'Hero Headline') localStorage.setItem('nn_hero_headline', e.target.value);
+      if(label === 'Subheadline') localStorage.setItem('nn_hero_sub', e.target.value);
+    });
+  });
+})();
+
+const _origColor = window.updateColor;
+window.updateColor = function(input, target) {
+  if(_origColor) _origColor(input, target);
+  if(target === 'primary') localStorage.setItem('nn_primary_color', input.value);
+};
+
+function adminAddProduct() {
+  const name = document.getElementById('ap-name').value || 'New Product';
+  const desc = document.getElementById('ap-desc').value || 'Amazing taste.';
+  const price = parseInt(document.getElementById('ap-price').value || 199);
+  const mrp = parseInt(document.getElementById('ap-mrp').value || 249);
+  const cat = document.getElementById('ap-cat').value.toLowerCase();
+  const emoji = document.getElementById('ap-emoji').value || '✨';
+  const customImg = localStorage.getItem('nn_temp_product_image');
+  localStorage.removeItem('nn_temp_product_image');
+  
+  let products = JSON.parse(localStorage.getItem('nn_products') || "[]");
+  products.push({
+    id: Date.now(), name, desc, price, mrp, emoji, badge:'New', customImg: customImg,
+    bbg:'#FFF3E0', bclr:'#E65100', cat, cbg: customImg ? `url(${customImg}) center/cover` : 'linear-gradient(135deg,#FFF3E0,#FFE0B2)', isNew:true
+  });
+  localStorage.setItem('nn_products', JSON.stringify(products));
+  
+  closeModal('add-product');
+  showAdminToast('✅ Product added! Refresh storefront to see it.');
+}
+
+/* ===== FONT SELECTOR ===== */
+function selectFont(el) {
+  const group=el.parentElement;
+  group.querySelectorAll('.font-option').forEach(f=>f.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ===== COLOR UPDATE ===== */
+function updateColor(input, target) {
+  // Update preview nav/button colors live
+  if(target==='primary') {
+    document.getElementById('prev-nav').style.background=input.value;
+    document.getElementById('prev-btn').style.background=input.value;
+    document.getElementById('prev-price').style.color=input.value;
+    document.getElementById('color-hex').value=input.value;
+  }
+}
+
+/* ===== KEYBOARD ===== */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('.modal-bg.open,.notif-panel.open').forEach(el=>el.classList.remove('open'));
+});
+
+/* ===== PLUGINS (IMAGE UPLOADS, TAGS, BUTTONS) ===== */
+document.querySelectorAll('.img-upload').forEach(el => {
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.style.display = 'none';
+  fileInput.accept = 'image/*';
+  el.appendChild(fileInput);
+
+  el.addEventListener('click', (e) => {
+    if(e.target !== fileInput) fileInput.click();
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const txtDiv = el.querySelector('.img-upload-txt');
+      let orig = "";
+      if (txtDiv) {
+          if (!txtDiv.dataset.orig) txtDiv.dataset.orig = txtDiv.textContent;
+          orig = txtDiv.dataset.orig.toLowerCase();
+          txtDiv.textContent = `Selected: ${file.name}`;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+          const b64 = evt.target.result;
+          el.style.backgroundImage = `url(${b64})`;
+          
+          if(orig.includes("hero")) localStorage.setItem("nn_hero_image", b64);
+          else if(orig.includes("upload logo")) localStorage.setItem("nn_store_logo", b64);
+          else if(orig.includes("favicon")) localStorage.setItem("nn_store_favicon", b64);
+          else if(el.closest('#modal-add-product')) localStorage.setItem("nn_temp_product_image", b64);
+          el.style.backgroundSize = 'cover';
+          el.style.backgroundPosition = 'center';
+          el.style.color = '#fff';
+          el.style.textShadow = '0 1px 4px rgba(0,0,0,0.9)';
+          el.style.backgroundColor = 'rgba(0,0,0,0.6)';
+          el.style.backgroundBlendMode = 'overlay';
+      }
+      reader.readAsDataURL(file);
+      showAdminToast(`✅ Image "${file.name}" uploaded successfully!`);
+    }
+  });
+});
+
+document.querySelectorAll('.tags-container').forEach(container => {
+  const input = container.querySelector('.tags-in');
+  if(!input) return;
+  
+  container.addEventListener('click', (e) => {
+    if(e.target === container) input.focus();
+    if(e.target.classList.contains('tag-rm')) e.target.parentElement.remove();
+  });
+  
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && input.value.trim() !== '') {
+      e.preventDefault();
+      const newTag = document.createElement('div');
+      newTag.className = 'tag-item';
+      newTag.innerHTML = `${input.value.trim()}<span class="tag-rm">×</span>`;
+      container.insertBefore(newTag, input);
+      input.value = '';
+    }
+  });
+});
+
+document.querySelectorAll('.btn').forEach(btn => {
+  if(!btn.hasAttribute('onclick') && !btn.classList.contains('active-filter')) {
+    btn.addEventListener('click', () => {
+      showAdminToast(`✅ Action "${btn.textContent.trim()}" triggered successfully!`);
+    });
+  }
+});
+
+let rawOrders = [];
+
+async function fetchOrders() {
+  try {
+    const res = await fetch('http://localhost:5000/api/orders');
+    if (!res.ok) throw new Error('Network response was not ok');
+    rawOrders = await res.json();
+    renderOrders();
+  } catch (err) {
+    console.error('Failed to fetch orders:', err);
+    document.getElementById('dynamic-orders-tbody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--red)">Backend not reachable. Displaying placeholder data.</td></tr>';
+  }
+}
+
+function renderOrders() {
+  const tbody = document.getElementById('dynamic-orders-tbody');
+  const filter = document.getElementById('order-status-filter').value;
+  
+  const filtered = filter === 'All Status' ? rawOrders : rawOrders.filter(o => o.status === filter);
+  
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--tl)">No orders found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(order => {
+    const d = new Date(order.date);
+    const dateStr = d.toLocaleDateString();
+    let statusClass = 's-pending';
+    if (order.status === 'Paid') statusClass = 's-paid';
+    else if (order.status === 'Shipped') statusClass = 's-shipped';
+    else if (order.status === 'Delivered') statusClass = 's-delivered';
+    else if (order.status === 'Failed' || order.status === 'Cancelled') statusClass = 's-cancelled';
+    
+    let actionHtml = `<button class="btn btn-sm btn-secondary" onclick="alert('Payment ID: ${order.payment_id}')">View</button>`;
+    if (order.status === 'Paid') actionHtml += `<button class="btn btn-sm btn-primary" onclick="updateOrderStatus('${order.order_id}', 'Shipped')">Ship</button>`;
+    if (order.status === 'Shipped') actionHtml += `<button class="btn btn-sm btn-primary" onclick="updateOrderStatus('${order.order_id}', 'Delivered')">Deliver</button>`;
+
+    return `
+      <tr>
+        <td><div class="td-title">${order.order_id.slice(-8)}</div></td>
+        <td><div class="td-title">${(order.user || 'Guest').split('@')[0]}</div><div class="td-sub">${order.user || ''}</div></td>
+        <td>${dateStr}</td>
+        <td>${order.products ? order.products.length : 1} items</td>
+        <td style="font-weight:700">₹${order.amount}</td>
+        <td><span class="status s-paid">Success</span></td>
+        <td><span class="status ${statusClass}">${order.status}</span></td>
+        <td><div style="display:flex;gap:6px">${actionHtml}</div></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function updateOrderStatus(orderId, newStatus) {
+  try {
+    const res = await fetch(`http://localhost:5000/api/orders/${orderId}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus })
+    });
+    if (res.ok) {
+      showAdminToast('✅ Order status updated to ' + newStatus);
+      fetchOrders();
+    } else {
+      showAdminToast('❌ Failed to update status');
+    }
+  } catch (e) {
+    console.error(e);
+    showAdminToast('❌ Connection error');
+  }
+}
+
+/* ===== INIT ===== */
+document.querySelector('.tb-left .tb-path').innerHTML='<strong>Dashboard</strong>';
+fetchOrders();
+setInterval(fetchOrders, 10000); // Auto-refresh orders every 10s
+</script>
+</body>
+</html>
